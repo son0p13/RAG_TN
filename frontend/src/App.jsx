@@ -358,20 +358,30 @@ const RAGChatTab = ({ files, initialQueryText }) => {
         </div>
       </div>
 
-      {/* Suggested Quick Questions */}
+      {/* Suggested Quick Questions & Summaries */}
       <div className="flex gap-1.5 mb-2.5 overflow-x-auto pb-1.5" style={{ borderBottom: '1px solid var(--surface-border)' }}>
         <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', alignSelf: 'center', whiteSpace: 'nowrap', fontWeight: '500' }}>Gợi ý:</span>
+        <button 
+          className="diff-chip" 
+          onClick={() => {
+            const currentDoc = files.find(f => f.id === selectedFilterDoc);
+            const docLabel = currentDoc ? `tài liệu "${currentDoc.name}" môn ${currentDoc.subject}` : 'tài liệu đã chọn';
+            handleSend(`Tóm tắt các kiến thức trọng tâm, công thức và câu hỏi trắc nghiệm trong ${docLabel}.`);
+          }}
+        >
+          📚 Tóm tắt kiến thức tài liệu
+        </button>
+        <button className="diff-chip" onClick={() => handleSend("Tóm tắt toàn diện các kiến thức trọng tâm môn Cơ sở dữ liệu.")}>
+          📑 Tóm tắt môn CSDL
+        </button>
+        <button className="diff-chip" onClick={() => handleSend("Tóm tắt toàn diện các thuật toán tìm kiếm và kiến thức môn Trí tuệ nhân tạo.")}>
+          📑 Tóm tắt môn AI / Thuật toán
+        </button>
         <button className="diff-chip" onClick={() => handleSend("Thuật toán BFS hoạt động như thế nào và có độ phức tạp bao nhiêu?")}>
           BFS hoạt động & độ phức tạp?
         </button>
         <button className="diff-chip" onClick={() => handleSend("Khóa chính (Primary Key) trong CSDL quan hệ là gì và có được mang giá trị NULL không?")}>
           Khóa chính trong CSDL?
-        </button>
-        <button className="diff-chip" onClick={() => handleSend("Phản ứng xà phòng hóa este diễn ra như thế nào?")}>
-          Phản ứng xà phòng hóa este?
-        </button>
-        <button className="diff-chip" onClick={() => handleSend("Chiến dịch Điện Biên Phủ toàn thắng vào ngày nào và ý nghĩa lịch sử?")}>
-          Chiến dịch Điện Biên Phủ 1954?
         </button>
       </div>
 
