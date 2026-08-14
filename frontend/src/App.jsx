@@ -7,7 +7,7 @@ import {
   FiSearch, FiLayers, FiCpu, FiTarget, FiCompass, FiMessageSquare, 
   FiSend, FiChevronDown, FiChevronUp, FiKey, FiHelpCircle, FiRefreshCw,
   FiThumbsUp, FiThumbsDown, FiCode, FiAward, FiBarChart2, FiDatabase,
-  FiArrowRight, FiShield, FiZap, FiBookmark, FiSun, FiMoon
+  FiArrowRight, FiShield, FiZap, FiBookmark, FiSun, FiMoon, FiPaperclip
 } from 'react-icons/fi';
 import MathRenderer from './components/MathRenderer';
 import './index.css';
@@ -239,25 +239,24 @@ const DashboardTab = ({ files, questionsCount, onNavigateTab }) => {
 // ==========================================
 // 2. COMPONENT: HỎI ĐÁP RAG & TRÍCH DẪN (CHAT)
 // ==========================================
-const RAGChatTab = ({ files, initialQueryText }) => {
+const RAGChatTab = ({ files, initialQueryText, onRefreshDocuments }) => {
   const [messages, setMessages] = useState([
     {
       id: 1,
       sender: 'ai',
-      text: 'Xin chào! Tôi là Trợ lý Học tập RAG AI. Bạn có thể hỏi bất kỳ câu hỏi nào về các tài liệu đã tải lên (ví dụ: "Thuật toán BFS hoạt động như thế nào?", "Khóa chính là gì?", "Phản ứng xà phòng hóa este"). Tôi sẽ đối chiếu chính xác và trích dẫn nguồn tài liệu cụ thể.',
-      citations: [
-        { docName: 'CoSoDuLieu_ChuyenDe.pdf', pageNumber: 1, excerpt: 'Khóa chính xác định duy nhất mỗi bộ trong bảng quan hệ...', score: 0.98 },
-        { docName: 'TriTueNhanTao_ThuatToan.pdf', pageNumber: 1, excerpt: 'BFS sử dụng Queue để duyệt theo từng mức với độ phức tạp O(V+E)...', score: 0.99 }
-      ],
+      text: 'Xin chào! Tôi là Trợ lý Học tập RAG AI. Bạn có thể tải tài liệu lên và hỏi bất kỳ câu hỏi nào hoặc yêu cầu tóm tắt kiến thức. Tôi sẽ đối chiếu và trích dẫn số trang tài liệu chính xác.',
+      citations: [],
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
   const [input, setInput] = useState(initialQueryText || '');
   const [selectedFilterDoc, setSelectedFilterDoc] = useState('all');
   const [isTyping, setIsTyping] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [expandedDebugId, setExpandedDebugId] = useState(null);
   const [userRatings, setUserRatings] = useState({});
   const messagesEndRef = useRef(null);
+  const chatFileInputRef = useRef(null);
 
   useEffect(() => {
     if (initialQueryText) setInput(initialQueryText);
@@ -266,6 +265,39 @@ const RAGChatTab = ({ files, initialQueryText }) => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
+
+  const handleUploadFromChat = async (fileList) => {
+    if (!fileList || fileList.length === 0) return;
+    const file = fileList[0];
+    setIsUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('subject', 'Tài liệu học tập');
+
+      const res = await axios.post(`${API_BASE_URL}/api/documents/upload`, formData);
+      if (res.data) {
+        if (onRefreshDocuments) onRefreshDocuments();
+        setSelectedFilterDoc(res.data.id);
+
+        setMessages(prev => [
+          ...prev,
+          {
+            id: Date.now(),
+            sender: 'ai',
+            text: `✅ **Đã tải lên và nạp thành công tài liệu:** \`${res.data.name}\` (${res.data.chunksCount || 2} phân đoạn tri thức).\n\nBạn có thể chọn các gợi ý bên dưới hoặc gõ câu hỏi để tôi bắt đầu giải đáp và trích dẫn số trang!`,
+            citations: [],
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          }
+        ]);
+      }
+    } catch (err) {
+      console.warn('Chat upload error:', err);
+      alert('Tải tài liệu thất bại, vui lòng thử lại!');
+    }
+    setIsUploading(false);
+  };
 
   const handleSend = async (textToSend) => {
     const text = textToSend || input;
@@ -296,7 +328,7 @@ const RAGChatTab = ({ files, initialQueryText }) => {
         sender: 'ai',
         text: res.data.answer,
         sources: res.data.sources,
-        citations: res.data.citations,
+        citations: res.data.citations || [],
         promptUsed: res.data.promptUsed,
         retrievedChunks: res.data.retrievedChunks,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -307,9 +339,9 @@ const RAGChatTab = ({ files, initialQueryText }) => {
       const fallbackAiMsg = {
         id: Date.now() + 1,
         sender: 'ai',
-        text: `Dựa trên tài liệu học tập, để giải bài này bạn cần nắm vững định nghĩa cốt lõi và áp dụng từng bước giải toán.`,
-        sources: ['🌐 Cơ sở tri thức chuẩn'],
-        citations: [{ docName: 'Giáo trình chuẩn', pageNumber: 1, excerpt: 'Tổng hợp kiến thức trọng tâm...', score: 0.90 }],
+        text: `Vui lòng tải lên tài liệu học tập của bạn ở tab 'Quản Lý Kho Tài Liệu' để AI phân tích và trích dẫn số trang chính xác nhất nhé.`,
+        sources: [],
+        citations: [],
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, fallbackAiMsg]);
@@ -331,9 +363,11 @@ const RAGChatTab = ({ files, initialQueryText }) => {
     }
   };
 
+  const selectedDoc = files.find(f => f.id === selectedFilterDoc);
+
   return (
     <div className="clean-panel flex flex-col" style={{ minHeight: '680px' }}>
-      {/* Header with Document Filter */}
+      {/* Header with Document Filter & Upload Button */}
       <div className="flex justify-between items-center pb-2.5 mb-2.5 flex-wrap gap-2" style={{ borderBottom: '1px solid var(--surface-border)' }}>
         <div>
           <h3 style={{ margin: 0 }}>Hỏi Đáp & Trích Dẫn Nguồn (RAG Q&A Engine)</h3>
@@ -342,7 +376,25 @@ const RAGChatTab = ({ files, initialQueryText }) => {
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <input 
+            type="file" 
+            ref={chatFileInputRef}
+            accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
+            style={{ display: 'none' }}
+            onChange={(e) => handleUploadFromChat(e.target.files)}
+          />
+
+          <button 
+            className="btn btn-secondary" 
+            style={{ fontSize: '0.82rem', padding: '0.35rem 0.75rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            onClick={() => chatFileInputRef.current?.click()}
+            disabled={isUploading}
+            title="Tải lên tệp tài liệu mới (PDF, Word, TXT, Ảnh)"
+          >
+            <FiUploadCloud /> {isUploading ? 'Đang tải...' : 'Tải tài liệu'}
+          </button>
+
           <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: '500' }}>Phạm vi:</span>
           <select 
             className="input-field" 
@@ -358,32 +410,43 @@ const RAGChatTab = ({ files, initialQueryText }) => {
         </div>
       </div>
 
-      {/* Suggested Quick Questions & Summaries */}
-      <div className="flex gap-1.5 mb-2.5 overflow-x-auto pb-1.5" style={{ borderBottom: '1px solid var(--surface-border)' }}>
-        <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', alignSelf: 'center', whiteSpace: 'nowrap', fontWeight: '500' }}>Gợi ý:</span>
-        <button 
-          className="diff-chip" 
-          onClick={() => {
-            const currentDoc = files.find(f => f.id === selectedFilterDoc);
-            const docLabel = currentDoc ? `tài liệu "${currentDoc.name}" môn ${currentDoc.subject}` : 'tài liệu đã chọn';
-            handleSend(`Tóm tắt các kiến thức trọng tâm, công thức và câu hỏi trắc nghiệm trong ${docLabel}.`);
-          }}
-        >
-          📚 Tóm tắt kiến thức tài liệu
-        </button>
-        <button className="diff-chip" onClick={() => handleSend("Tóm tắt toàn diện các kiến thức trọng tâm môn Cơ sở dữ liệu.")}>
-          📑 Tóm tắt môn CSDL
-        </button>
-        <button className="diff-chip" onClick={() => handleSend("Tóm tắt toàn diện các thuật toán tìm kiếm và kiến thức môn Trí tuệ nhân tạo.")}>
-          📑 Tóm tắt môn AI / Thuật toán
-        </button>
-        <button className="diff-chip" onClick={() => handleSend("Thuật toán BFS hoạt động như thế nào và có độ phức tạp bao nhiêu?")}>
-          BFS hoạt động & độ phức tạp?
-        </button>
-        <button className="diff-chip" onClick={() => handleSend("Khóa chính (Primary Key) trong CSDL quan hệ là gì và có được mang giá trị NULL không?")}>
-          Khóa chính trong CSDL?
-        </button>
-      </div>
+      {/* Suggested Quick Questions: ONLY WHEN A SPECIFIC DOCUMENT IS SELECTED */}
+      {selectedDoc && (
+        <div className="flex gap-1.5 mb-2.5 overflow-x-auto pb-1.5" style={{ borderBottom: '1px solid var(--surface-border)' }}>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', alignSelf: 'center', whiteSpace: 'nowrap', fontWeight: '500' }}>Gợi ý:</span>
+          
+          <button 
+            className="diff-chip" 
+            onClick={() => handleSend(`Tóm tắt các kiến thức trọng tâm, công thức và nguyên lý trong tài liệu "${selectedDoc.name}".`)}
+          >
+            📚 Tóm tắt tài liệu "{selectedDoc.name}"
+          </button>
+
+          <button 
+            className="diff-chip" 
+            onClick={() => handleSend(`Trích xuất các định nghĩa và khái niệm cốt lõi nhất trong tài liệu "${selectedDoc.name}".`)}
+          >
+            ❓ Khái niệm trọng tâm
+          </button>
+
+          <button 
+            className="diff-chip" 
+            onClick={() => handleSend(`Tổng hợp các câu hỏi ôn tập và bài tập trắc nghiệm tiêu biểu từ tài liệu "${selectedDoc.name}".`)}
+          >
+            📝 Câu hỏi trắc nghiệm ôn tập
+          </button>
+
+          {(selectedDoc.chapters || []).slice(0, 3).map(ch => (
+            <button 
+              key={ch.id} 
+              className="diff-chip" 
+              onClick={() => handleSend(`Tóm tắt kiến thức của ${ch.title} trong tài liệu "${selectedDoc.name}".`)}
+            >
+              📖 {ch.title.length > 28 ? ch.title.slice(0, 28) + '...' : ch.title}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Messages Scroll Area */}
       <div className="chat-messages-container flex-1 mb-2.5" style={{ maxHeight: '480px', overflowY: 'auto' }}>
@@ -478,10 +541,19 @@ const RAGChatTab = ({ files, initialQueryText }) => {
 
       {/* Chat Input */}
       <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="chat-input-bar">
+        <button 
+          type="button" 
+          className="icon-btn" 
+          title="Tải thêm tài liệu học tập vào kho tri thức" 
+          style={{ marginRight: '0.35rem', padding: '0.55rem' }}
+          onClick={() => chatFileInputRef.current?.click()}
+        >
+          <FiPaperclip />
+        </button>
         <input 
           type="text" 
           className="chat-input-field" 
-          placeholder="Nhập câu hỏi cần giải đáp từ tài liệu..."
+          placeholder={selectedDoc ? `Hỏi hoặc yêu cầu tóm tắt về "${selectedDoc.name}"...` : "Nhập câu hỏi cần giải đáp hoặc yêu cầu tóm tắt tài liệu..."}
           value={input}
           onChange={e => setInput(e.target.value)}
         />
@@ -1599,6 +1671,7 @@ function App() {
           <RAGChatTab 
             files={files}
             initialQueryText={directQuestionForChat}
+            onRefreshDocuments={fetchDocuments}
           />
         )}
 
