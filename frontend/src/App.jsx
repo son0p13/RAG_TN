@@ -801,25 +801,36 @@ const ExamSolverTab = ({
           </button>
         </div>
 
-        {/* QUESTIONS CARDS */}
-        <div className="flex flex-col gap-3">
-          {filteredQuestions.map((q, idx) => {
-            const answerState = userAnswers[q.id];
-            const hasAnswered = answerState !== undefined && answerState.selectedOptionIndex !== undefined;
-            const isCorrect = answerState?.isCorrect;
-            const showExplanation = answerState?.showExplanation;
+        {/* QUESTIONS CARDS OR EMPTY STATE */}
+        {questionsList.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '2.5rem 1rem', background: 'var(--surface-subtle)', borderRadius: '8px', border: '1px dashed var(--surface-border)' }}>
+            <div className="icon-box icon-box-lg" style={{ margin: '0 auto 0.75rem' }}>
+              <FiFileText />
+            </div>
+            <h4 style={{ margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>Chưa có câu hỏi trắc nghiệm nào</h4>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', margin: 0 }}>
+              Hãy đính kèm tệp đề thi (ảnh chụp đề, file Word, PDF) ở khung phía trên để AI phân loại và hiển thị lời giải, hoặc chuyển sang tab <b>4. Tạo Đề Ôn Tập</b> để AI tự động sinh câu hỏi từ tài liệu.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {filteredQuestions.map((q, idx) => {
+              const answerState = userAnswers[q.id];
+              const hasAnswered = answerState !== undefined && answerState.selectedOptionIndex !== undefined;
+              const isCorrect = answerState?.isCorrect;
+              const showExplanation = answerState?.showExplanation;
 
-            return (
-              <div 
-                key={q.id || idx} 
-                style={{ 
-                  background: 'var(--surface-card)', 
-                  border: '1px solid var(--surface-border)', 
-                  borderRadius: '10px', 
-                  padding: '1.1rem',
-                  boxShadow: 'var(--card-shadow)'
-                }}
-              >
+              return (
+                <div 
+                  key={q.id || idx} 
+                  style={{ 
+                    background: 'var(--surface-card)', 
+                    border: '1px solid var(--surface-border)', 
+                    borderRadius: '10px', 
+                    padding: '1.1rem',
+                    boxShadow: 'var(--card-shadow)'
+                  }}
+                >
                 {/* Header */}
                 <div className="flex justify-between items-center mb-1.5 flex-wrap gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -940,14 +951,12 @@ const ExamSolverTab = ({
             );
           })}
         </div>
-      </div>
+      )}
     </div>
-  );
+  </div>
+);
 };
 
-// ==========================================
-// 4. COMPONENT: TẠO ĐỀ ÔN TẬP TỪ TÀI LIỆU (QUIZ GEN)
-// ==========================================
 const QuizGeneratorTab = ({ files, onQuizGenerated, onNavigateTab }) => {
   const [selectedDocId, setSelectedDocId] = useState(files.length > 0 ? files[0].id : '');
   const [selectedChapter, setSelectedChapter] = useState('all');
@@ -956,6 +965,24 @@ const QuizGeneratorTab = ({ files, onQuizGenerated, onNavigateTab }) => {
   const [topicFocus, setTopicFocus] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedSuccess, setGeneratedSuccess] = useState(false);
+
+  // If no files uploaded yet
+  if (!files || files.length === 0) {
+    return (
+      <div className="clean-panel" style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center', padding: '3.5rem 1.5rem' }}>
+        <div className="icon-box icon-box-lg" style={{ margin: '0 auto 1rem' }}>
+          <FiFileText />
+        </div>
+        <h3 style={{ color: 'var(--text-primary)', marginBottom: '0.4rem', fontSize: '1.15rem' }}>Chưa Có Tài Liệu Học Tập Nào</h3>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', maxWidth: '500px', margin: '0 auto 1.5rem', lineHeight: '1.5' }}>
+          Để AI có thể đọc tri thức và tự động tạo đề câu hỏi trắc nghiệm theo từng chương, bạn vui lòng tải lên tài liệu học tập của mình trước nhé.
+        </p>
+        <button className="btn btn-primary" onClick={() => onNavigateTab('files')}>
+          <FiUploadCloud /> Tải lên tài liệu ngay
+        </button>
+      </div>
+    );
+  }
 
   const chosenDoc = files.find(f => f.id === selectedDocId) || files[0];
   const docName = chosenDoc ? chosenDoc.name : 'Tài liệu học tập';
@@ -1255,55 +1282,67 @@ const DocumentsTab = ({ files, setFiles, onOpenGenerateModal, onAskAboutDoc }) =
           ))}
         </div>
 
-        <div className="file-grid">
-          {filteredFiles.map(file => (
-            <div key={file.id} className="file-card">
-              <div className="file-header">
-                <div className="icon-box icon-box-sm">
-                  <FiFileText />
-                </div>
-                <div className="file-info">
-                  <div className="file-title" title={file.name}>{file.name}</div>
-                  <div className="file-meta">
-                    <span className="badge" style={{ fontSize: '0.68rem', padding: '0.05rem 0.4rem' }}>
-                      {file.subject}
-                    </span>
-                    <span className="badge" style={{ fontSize: '0.68rem', padding: '0.05rem 0.4rem' }}>
-                      {file.fileType.toUpperCase()}
-                    </span>
-                    <span>{formatFileSize(file.size)}</span>
+        {filteredFiles.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '3rem 1rem', background: 'var(--surface-subtle)', borderRadius: '8px', border: '1px dashed var(--surface-border)' }}>
+            <div className="icon-box icon-box-lg" style={{ margin: '0 auto 0.75rem' }}>
+              <FiFileText />
+            </div>
+            <h4 style={{ margin: '0 0 0.4rem', color: 'var(--text-primary)' }}>Chưa có tài liệu nào trong kho lưu trữ</h4>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', margin: 0 }}>
+              Hãy kéo thả hoặc nhấn vào ô tải lên phía trên để nạp tài liệu học tập của bạn vào hệ thống ChromaDB.
+            </p>
+          </div>
+        ) : (
+          <div className="file-grid">
+            {filteredFiles.map(file => (
+              <div key={file.id} className="file-card">
+                <div className="file-header">
+                  <div className="icon-box icon-box-sm">
+                    <FiFileText />
+                  </div>
+                  <div className="file-info">
+                    <div className="file-title" title={file.name}>{file.name}</div>
+                    <div className="file-meta">
+                      <span className="badge" style={{ fontSize: '0.68rem', padding: '0.05rem 0.4rem' }}>
+                        {file.subject}
+                      </span>
+                      <span className="badge" style={{ fontSize: '0.68rem', padding: '0.05rem 0.4rem' }}>
+                        {file.fileType.toUpperCase()}
+                      </span>
+                      <span>{formatFileSize(file.size)}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex justify-between items-center" style={{ fontSize: '0.78rem' }}>
-                <span className="badge" style={{ color: 'var(--success-text)' }}>
-                  <FiCheck /> ChromaDB Indexed
-                </span>
-                <span style={{ color: 'var(--text-secondary)', fontWeight: '500' }}>{file.chunksCount || 2} chunks</span>
-              </div>
+                <div className="flex justify-between items-center" style={{ fontSize: '0.78rem' }}>
+                  <span className="badge" style={{ color: 'var(--success-text)' }}>
+                    <FiCheck /> ChromaDB Indexed
+                  </span>
+                  <span style={{ color: 'var(--text-secondary)', fontWeight: '500' }}>{file.chunksCount || 2} chunks</span>
+                </div>
 
-              <div className="file-actions" style={{ flexWrap: 'wrap', gap: '0.35rem' }}>
-                <button 
-                  className="icon-btn" 
-                  title="Tạo bộ câu hỏi trắc nghiệm từ tài liệu này"
-                  onClick={() => onOpenGenerateModal(file.id)}
-                >
-                  <FiCpu /> Tạo đề
-                </button>
-                <button className="icon-btn" title="Hỏi đáp về tài liệu này" onClick={() => onAskAboutDoc(file)}>
-                  <FiMessageSquare /> Hỏi đáp
-                </button>
-                <button className="icon-btn" title="Xem chi tiết các chunks" onClick={() => setSelectedChunkFile(file)}>
-                  <FiLayers /> Chunks
-                </button>
-                <button className="icon-btn icon-btn-danger" title="Xóa tài liệu" onClick={() => handleDeleteFile(file.id)}>
-                  <FiTrash2 />
-                </button>
+                <div className="file-actions" style={{ flexWrap: 'wrap', gap: '0.35rem' }}>
+                  <button 
+                    className="icon-btn" 
+                    title="Tạo bộ câu hỏi trắc nghiệm từ tài liệu này"
+                    onClick={() => onOpenGenerateModal(file.id)}
+                  >
+                    <FiCpu /> Tạo đề
+                  </button>
+                  <button className="icon-btn" title="Hỏi đáp về tài liệu này" onClick={() => onAskAboutDoc(file)}>
+                    <FiMessageSquare /> Hỏi đáp
+                  </button>
+                  <button className="icon-btn" title="Xem chi tiết các chunks" onClick={() => setSelectedChunkFile(file)}>
+                    <FiLayers /> Chunks
+                  </button>
+                  <button className="icon-btn icon-btn-danger" title="Xóa tài liệu" onClick={() => handleDeleteFile(file.id)}>
+                    <FiTrash2 />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Chunk Modal */}
@@ -1424,32 +1463,16 @@ function App() {
 
   useEffect(() => {
     fetchDocuments();
-    fetchInitialQuiz();
   }, []);
 
   const fetchDocuments = async () => {
     try {
       const res = await axios.get(`${API_BASE_URL}/api/documents`);
-      if (res.data && res.data.length > 0) {
+      if (res.data) {
         setFiles(res.data);
       }
     } catch (e) {
       console.warn('Fetch docs error:', e);
-    }
-  };
-
-  const fetchInitialQuiz = async () => {
-    try {
-      const res = await axios.post(`${API_BASE_URL}/api/quiz/generate`, {
-        subject: 'Cơ sở dữ liệu',
-        numQuestions: 4,
-        difficultyMix: 'balanced'
-      });
-      if (res.data && res.data.questions) {
-        setQuestionsList(res.data.questions);
-      }
-    } catch (e) {
-      console.warn('Initial quiz error:', e);
     }
   };
 

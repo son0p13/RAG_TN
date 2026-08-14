@@ -14,6 +14,19 @@ collection = chroma_client.get_or_create_collection(
 
 DOCUMENTS_REGISTRY: Dict[str, Any] = {}
 
+def clear_all_vector_store():
+    """Clears all vectors and registry documents."""
+    global collection
+    try:
+        chroma_client.delete_collection(name="study_rag_collection")
+    except Exception:
+        pass
+    collection = chroma_client.get_or_create_collection(
+        name="study_rag_collection",
+        metadata={"hnsw:space": "cosine"}
+    )
+    DOCUMENTS_REGISTRY.clear()
+
 def add_chunks_to_vector_store(
     doc_id: str,
     doc_name: str,
@@ -58,6 +71,9 @@ def query_vector_store(
     """
     Performs semantic vector search on ChromaDB with optional multi-document filtering.
     """
+    if collection.count() == 0:
+        return []
+        
     query_vec = generate_embedding(query_text)
     
     where_filter = None

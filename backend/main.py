@@ -41,99 +41,7 @@ app.add_middleware(
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "documents")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-# Pre-populate sample documents for instant demo
-def init_sample_documents():
-    sample_docs = [
-        {
-            "id": "doc-csdl-1",
-            "name": "CoSoDuLieu_ChuyenDe.pdf",
-            "subject": "Cơ sở dữ liệu",
-            "fileType": "pdf",
-            "size": 2450000,
-            "uploadDate": "12/08/2026",
-            "status": "indexed",
-            "text": (
-                "Chương 1: Mô hình cơ sở dữ liệu quan hệ.\n"
-                "1. Khóa chính (Primary Key): Là một hoặc tập hợp các thuộc tính xác định duy nhất mỗi bộ (bản ghi) trong bảng quan hệ. "
-                "Khóa chính không được chứa giá trị NULL theo quy tắc toàn vẹn thực thể (Entity Integrity).\n"
-                "2. Khóa ngoại (Foreign Key): Dùng để liên kết dữ liệu giữa hai bảng, bảo đảm tính toàn vẹn tham chiếu (Referential Integrity).\n"
-                "3. Các dạng chuẩn: Chuẩn 1NF (thuộc tính đơn trị, nguyên tố), Chuẩn 2NF (1NF và mọi thuộc tính không khóa phụ thuộc hàm đầy đủ vào khóa chính), "
-                "Chuẩn 3NF (2NF và không có phụ thuộc hàm bắc cầu giữa các thuộc tính không khóa), Chuẩn BCNF (mọi phụ thuộc hàm X -> Y thì X phải là siêu khóa)."
-            )
-        },
-        {
-            "id": "doc-ai-2",
-            "name": "TriTueNhanTao_ThuatToan.pdf",
-            "subject": "Trí tuệ nhân tạo",
-            "fileType": "pdf",
-            "size": 3120000,
-            "uploadDate": "13/08/2026",
-            "status": "indexed",
-            "text": (
-                "Chương 2: Các chiến lược tìm kiếm trong không gian trạng thái.\n"
-                "1. Thuật toán tìm kiếm theo chiều rộng (BFS - Breadth-First Search): Sử dụng cấu trúc dữ liệu Hàng đợi (Queue - FIFO). "
-                "BFS duyệt qua tất cả các đỉnh lân cận ở mức hiện tại trước khi đi sâu vào các mức tiếp theo. "
-                "Độ phức tạp thời gian của BFS là O(V + E) với V là số đỉnh và E là số cạnh. BFS đảm bảo tìm được đường đi ngắn nhất trên đồ thị không có trọng số.\n"
-                "2. Thuật toán tìm kiếm theo chiều sâu (DFS - Depth-First Search): Sử dụng Ngăn xếp (Stack - LIFO) hoặc đệ quy. "
-                "DFS đi sâu vào từng nhánh cho tới đỉnh tận cùng rồi mới quay lui (backtracking). Độ phức tạp thời gian là O(V + E).\n"
-                "3. Thuật toán A* (A-Star): Tìm kiếm heuristic kết hợp chi phí thực tế g(n) và chi phí ước lượng h(n): f(n) = g(n) + h(n)."
-            )
-        },
-        {
-            "id": "doc-python-3",
-            "name": "LapTrinhPython_CoBan.docx",
-            "subject": "Lập trình Python",
-            "fileType": "docx",
-            "size": 1450000,
-            "uploadDate": "13/08/2026",
-            "status": "indexed",
-            "text": (
-                "Giáo trình Lập trình Python:\n"
-                "1. Kiểu dữ liệu cơ bản: int, float, str, bool, list, tuple, set, dict.\n"
-                "2. List Comprehension: Cú pháp ngắn gọn để tạo danh sách mới [x**2 for x in range(10) if x % 2 == 0].\n"
-                "3. Quản lý bộ nhớ: Python sử dụng cơ chế đếm tham chiếu (Reference Counting) kết hợp với bộ gom rác (Garbage Collector) để tự động giải phóng bộ nhớ."
-            )
-        }
-    ]
-
-    for sd in sample_docs:
-        chunks_text = split_text_with_overlap(sd["text"], chunk_size=600, overlap=120)
-        chunk_objs = []
-        for c_idx, ct in enumerate(chunks_text):
-            kws = extract_keywords(ct)
-            chunk_objs.append(DocumentChunk(
-                id=f"{sd['id']}_{c_idx}",
-                docId=sd["id"],
-                docName=sd["name"],
-                chunkIndex=c_idx + 1,
-                text=ct,
-                keywords=kws,
-                pageNumber=1
-            ))
-            
-        doc_info = DocumentInfo(
-            id=sd["id"],
-            name=sd["name"],
-            subject=sd["subject"],
-            fileType=sd["fileType"],
-            size=sd["size"],
-            uploadDate=sd["uploadDate"],
-            status="indexed",
-            chunksCount=len(chunk_objs),
-            chapters=get_chapters_for_subject(sd["subject"]),
-            chunks=chunk_objs
-        )
-        DOCUMENTS_REGISTRY[sd["id"]] = doc_info
-        
-        # Index in ChromaDB
-        add_chunks_to_vector_store(
-            doc_id=sd["id"],
-            doc_name=sd["name"],
-            subject=sd["subject"],
-            chunks=[{"chunkIndex": c.chunkIndex, "text": c.text, "pageNumber": c.pageNumber} for c in chunk_objs]
-        )
-
-init_sample_documents()
+# Strictly user-uploaded documents only (No mock / sample documents)
 
 # ----------------- DOCUMENT MANAGEMENT ENDPOINTS -----------------
 
@@ -213,6 +121,13 @@ def delete_document(doc_id: str):
         delete_doc_from_vector_store(doc_id)
         return {"success": True, "message": "Đã xóa tài liệu khỏi Vector Store thành công."}
     raise HTTPException(status_code=404, detail="Không tìm thấy tài liệu.")
+
+@app.delete("/api/documents/clear-all")
+def clear_all_documents():
+    """Deletes all documents from registry and ChromaDB vector store."""
+    from services.vector_store import clear_all_vector_store
+    clear_all_vector_store()
+    return {"success": True, "message": "Đã xóa toàn bộ tài liệu trong kho lưu trữ."}
 
 @app.get("/api/documents/{doc_id}/chunks", response_model=List[DocumentChunk])
 def get_document_chunks(doc_id: str):
